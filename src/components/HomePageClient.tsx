@@ -1,5 +1,3 @@
-'use client';
-
 import { useEffect } from 'react';
 import { ALLOWED_EXTENSIONS, getExtension, isAllowedExtension, MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_LABEL } from '@/lib/constants';
 

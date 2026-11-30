@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createHash, randomUUID } from 'node:crypto';
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
 import { verifyTurnstileToken } from '@/lib/turnstile';
-import { MAX_FILE_SIZE, isAllowedExtension } from '@/lib/constants';
+import { MAX_FILE_SIZE } from '@/lib/constants';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -31,14 +31,8 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. Validate file extension
-    if (!isAllowedExtension(file.name)) {
-      return NextResponse.json(
-        { success: false, error: 'File type is not supported.' },
-        { status: 400 }
-      );
-    }
-
+    // File extensions are deliberately not used as a compatibility test.
+    // The file is stored first; browser-side parsers check its actual contents.
     // 4. Validate Turnstile token
     if (!turnstileToken) {
       return NextResponse.json(
@@ -58,33 +52,9 @@ export async function POST(request: Request) {
       );
     }
 
-    // 5. Check upload eligibility before storing the file
+    // 5. Hash the file and deduplicate content. IP addresses are stored for
+    // abuse analysis but never block returning visitors from using the editor.
     const supabase = getSupabaseAdmin();
-    const { data: existingIpUpload, error: ipLookupError } = await supabase
-      .from('uploads')
-      .select('id')
-      .eq('ip_address', clientIp)
-      .limit(1)
-      .maybeSingle();
-
-    if (ipLookupError) {
-      console.error('EditorSaves IP lookup error:', ipLookupError);
-      return NextResponse.json(
-        { success: false, error: 'Could not verify upload eligibility.' },
-        { status: 500 }
-      );
-    }
-
-    if (existingIpUpload) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'You have already uploaded a file. Please share a different save file to help us.',
-        },
-        { status: 400 }
-      );
-    }
-
     const buffer = Buffer.from(await file.arrayBuffer());
     const fileHash = createHash('sha256').update(buffer).digest('hex');
     const { data: existingHashUpload, error: hashLookupError } = await supabase
@@ -103,18 +73,20 @@ export async function POST(request: Request) {
     }
 
     if (existingHashUpload) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'This save file has already been uploaded. Thank you for trying!',
-        },
-        { status: 400 }
-      );
+      return NextResponse.json({
+        success: true,
+        alreadyStored: true,
+        stored: false,
+        id: existingHashUpload.id,
+        message: 'This file content is already stored in Supabase.',
+      });
     }
 
     // 6. Upload file to Supabase Storage
     const fileId = randomUUID();
-    const safeFilename = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const safeFilename = (file.name || 'save-file.bin')
+      .replace(/[^a-zA-Z0-9._-]/g, '_')
+      .slice(-180) || 'save-file.bin';
     const storagePath = `${fileId}/${safeFilename}`;
 
     const { error: uploadError } = await supabase.storage
@@ -168,7 +140,9 @@ export async function POST(request: Request) {
     // 8. Success
     return NextResponse.json({
       success: true,
-      message: 'Thank you! Your file was uploaded successfully.',
+      alreadyStored: false,
+      stored: true,
+      message: 'Your file was stored in Supabase.',
       id: fileId,
     });
   } catch (error) {

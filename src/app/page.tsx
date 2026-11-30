@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import HomePageClient from '@/components/HomePageClient';
 import { SITE_URL } from '@/lib/constants';
 import './homepage.css';
+import './editor/editor.css';
+import './editor/unreal/editor.css';
 
 const title = 'Professional Online Save Editor – Edit Game Save Files Online for Free';
 const description =
@@ -11,6 +13,16 @@ const socialImage = SITE_URL + '/opengraph-image';
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
+  keywords: [
+    'online save editor',
+    'game save editor',
+    'edit game save files online',
+    'free save editor',
+    'RPG save editor',
+    'save file editor',
+    'browser-based save editor',
+    'save file editing'
+  ],
   alternates: { canonical: SITE_URL + '/' },
   openGraph: {
     title,
@@ -48,13 +60,28 @@ const structuredData = {
       inLanguage: 'en'
     },
     {
+      '@type': 'WebApplication',
+      '@id': SITE_URL + '/#save-editor',
+      name: 'Professional Online Save Editor',
+      url: SITE_URL + '/',
+      applicationCategory: 'GameApplication',
+      operatingSystem: 'Web browser',
+      isAccessibleForFree: true,
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD'
+      },
+      browserRequirements: 'A modern web browser with JavaScript enabled'
+    },
+    {
       '@type': 'WebPage',
       '@id': SITE_URL + '/#webpage',
       url: SITE_URL + '/',
       name: title,
       description,
       isPartOf: { '@id': SITE_URL + '/#website' },
-      about: { '@id': SITE_URL + '/#organization' },
+      about: { '@id': SITE_URL + '/#save-editor' },
       primaryImageOfPage: { '@type': 'ImageObject', url: socialImage },
       datePublished: '2026-10-20',
       dateModified: '2026-11-30',

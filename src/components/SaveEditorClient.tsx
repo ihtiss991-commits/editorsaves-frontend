@@ -48,12 +48,32 @@ function outputFilename(filename: string, format: RpgMakerFormat): string {
   return filename + "-edited" + (format === "rpg-maker-mv" ? ".rpgsave" : ".rmmzsave");
 }
 
-export default function SaveEditorClient() {
+type EditorCompatibilityResult = {
+  status: "supported" | "unsupported" | "unknown" | "error";
+  reason?: string;
+};
+
+interface SaveEditorClientProps {
+  initialFile?: File | null;
+  embedded?: boolean;
+  onCompatibilityResult?: (result: EditorCompatibilityResult) => void;
+}
+
+export default function SaveEditorClient({
+  initialFile = null,
+  embedded = false,
+  onCompatibilityResult
+}: SaveEditorClientProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const requestIdRef = useRef(0);
   const activeRequestRef = useRef(0);
+  const activeActionRef = useRef<"inspect" | "serialize">("inspect");
   const downloadFilenameRef = useRef("edited-save.rpgsave");
+  const compatibilityCallbackRef = useRef(onCompatibilityResult);
+  const lastInitialFileRef = useRef<File | null>(null);
+  const inspectFileRef = useRef<(file: File) => Promise<void>>(async () => {});
+  compatibilityCallbackRef.current = onCompatibilityResult;
 
   const [workerReady, setWorkerReady] = useState(false);
   const [workerFailed, setWorkerFailed] = useState(false);
@@ -104,6 +124,9 @@ export default function SaveEditorClient() {
           setBusy(false);
           setNotice(reply.message);
           setNoticeKind("error");
+          if (activeActionRef.current === "inspect") {
+            compatibilityCallbackRef.current?.({ status: "error", reason: reply.message });
+          }
           return;
         }
 
@@ -141,6 +164,16 @@ export default function SaveEditorClient() {
             setNotice(reply.inspection.reason);
             setNoticeKind("error");
           }
+          if (reply.inspection.status === "supported" && reply.inspection.kind === "slot") {
+            compatibilityCallbackRef.current?.({ status: "supported" });
+          } else {
+            compatibilityCallbackRef.current?.({
+              status: "unsupported",
+              reason: reply.inspection.status === "supported"
+                ? "This RPG Maker file was recognized, but only slot saves are editable."
+                : reply.inspection.reason
+            });
+          }
           setBusy(false);
           return;
         }
@@ -166,6 +199,7 @@ export default function SaveEditorClient() {
         setBusy(false);
         setNotice("The isolated editor worker could not start. Please reload the page or try a current browser.");
         setNoticeKind("error");
+        compatibilityCallbackRef.current?.({ status: "error", reason: "The isolated editor worker could not start." });
       };
 
       setWorkerReady(true);
@@ -227,18 +261,32 @@ export default function SaveEditorClient() {
         filename: file.name,
         buffer
       };
+      activeActionRef.current = "inspect";
       workerRef.current.postMessage(request, [buffer]);
     } catch {
       setBusy(false);
       setNotice("The selected file could not be read by this browser.");
       setNoticeKind("error");
+      compatibilityCallbackRef.current?.({ status: "error", reason: "The selected file could not be read by this browser." });
     }
   };
+
+  inspectFileRef.current = inspectFile;
 
   const onInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) void inspectFile(file);
   };
+
+  useEffect(() => {
+    if (!embedded || !initialFile) {
+      if (!initialFile) lastInitialFileRef.current = null;
+      return;
+    }
+    if (!workerReady || lastInitialFileRef.current === initialFile) return;
+    lastInitialFileRef.current = initialFile;
+    void inspectFileRef.current(initialFile);
+  }, [embedded, initialFile, workerReady]);
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -272,6 +320,7 @@ export default function SaveEditorClient() {
 
     const id = ++requestIdRef.current;
     activeRequestRef.current = id;
+    activeActionRef.current = "serialize";
     setBusy(true);
     setNotice("Validating and encoding your edited save in the browser...");
     setNoticeKind("info");
@@ -297,9 +346,9 @@ export default function SaveEditorClient() {
   };
 
   return (
-    <div className="save-editor-page">
+    <div className={"save-editor-page" + (embedded ? " is-embedded" : "")}>
       <div className="save-editor-shell">
-        <header className="save-editor-heading">
+        {!embedded && (<header className="save-editor-heading">
           <div className="save-editor-eyebrow"><span className="save-editor-live-dot" /> Experimental editor beta</div>
           <h1>RPG Maker Save Editor</h1>
           <p>
@@ -311,9 +360,9 @@ export default function SaveEditorClient() {
             <span><strong>Browser-local</strong> processing</span>
             <span><strong>Original</strong> never overwritten</span>
           </div>
-        </header>
+        </header>)}
 
-        <section
+        {!embedded && (<section
           className={"save-editor-dropzone" + (dragging ? " is-dragging" : "")}
           onDragOver={(event) => {
             event.preventDefault();
@@ -357,7 +406,7 @@ export default function SaveEditorClient() {
             )}
           </div>
           <p className="save-editor-format-note">Content is checked before editing; filename extensions alone are not trusted.</p>
-        </section>
+        </section>)}
 
         {notice && (
           <div className={"save-editor-notice is-" + noticeKind} role="status" aria-live="polite">

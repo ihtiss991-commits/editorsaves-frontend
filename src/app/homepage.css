@@ -161,3 +161,50 @@ body:has(.editorsaves-home) .site-footer-links a:hover{color:#fff}body:has(.edit
  .editorsaves-home .btn{width:min(100%,340px);min-height:51px;padding:13px 18px}
 }
 @media(prefers-reduced-motion:reduce){.editorsaves-home *,.editorsaves-home *:before,.editorsaves-home *:after{scroll-behavior:auto!important;transition-duration:.001ms!important;animation-duration:.001ms!important;animation-iteration-count:1!important}}
+
+
+/* Homepage upload and inline editor workspace */
+.editorsaves-home #homepage-upload-button{cursor:pointer}
+.homepage-save-file-input{position:fixed!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;left:-10000px!important;top:0!important}
+#homepage-upload-workspace-mount{position:relative;z-index:5;background:linear-gradient(180deg,#080d2b,#080d2b)}
+.homepage-upload-workspace{width:min(1180px,calc(100% - 48px));margin:0 auto;padding:0 0 38px}
+.homepage-turnstile-slot{display:flex;justify-content:center;align-items:center;min-height:0}
+.homepage-upload-panel{margin:0 auto;padding:22px;border:1px solid rgba(105,137,255,.28);border-radius:20px;background:linear-gradient(145deg,rgba(12,24,69,.98),rgba(7,14,44,.98));box-shadow:0 22px 60px -36px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.055);color:#f4f7ff}
+.homepage-upload-status{display:flex;align-items:flex-start;gap:13px;padding:15px 17px;border:1px solid rgba(96,165,250,.23);border-radius:13px;background:rgba(37,99,235,.10)}
+.homepage-upload-status.is-success{border-color:rgba(74,222,128,.3);background:rgba(22,163,74,.10)}
+.homepage-upload-status.is-warning{border-color:rgba(251,191,36,.34);background:rgba(180,83,9,.13)}
+.homepage-upload-status-icon{display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:50%;background:rgba(96,165,250,.2);color:#dbeafe;font-weight:900}
+.homepage-upload-status.is-success .homepage-upload-status-icon{background:rgba(34,197,94,.18);color:#86efac}
+.homepage-upload-status.is-warning .homepage-upload-status-icon{background:rgba(245,158,11,.18);color:#fcd34d}
+.homepage-upload-status-copy{display:grid;gap:4px;min-width:0}
+.homepage-upload-status-copy strong{font-size:15px;color:#fff}
+.homepage-upload-status-copy p{margin:0;color:#c6d4f5;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.homepage-upload-inline-spinner{display:block;width:18px;height:18px;margin-top:7px;border:2px solid rgba(147,197,253,.25);border-top-color:#60a5fa;border-radius:50%;animation:homepage-upload-spin .75s linear infinite}
+@keyframes homepage-upload-spin{to{transform:rotate(360deg)}}
+.homepage-upload-file-summary{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border:1px solid rgba(105,137,255,.16);border-radius:11px;background:rgba(255,255,255,.035)}
+.homepage-upload-file-summary span{min-width:0;color:#e8efff;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.homepage-upload-file-summary small{flex:0 0 auto;color:#9fb0dc;font-size:11px;text-align:right}
+.homepage-inline-editor{margin-top:14px;padding:18px;border-radius:15px;background:#f8fafc;color:#101828;overflow:hidden}
+.homepage-inline-editor .save-editor-page,.homepage-inline-editor .unreal-gvas-page{min-height:0;padding:0;background:transparent}
+.homepage-inline-editor .save-editor-shell,.homepage-inline-editor .unreal-gvas-shell{width:100%;max-width:none;margin:0 auto}
+.homepage-inline-editor .save-editor-heading,.homepage-inline-editor .save-editor-dropzone,.homepage-inline-editor .unreal-gvas-heading,.homepage-inline-editor .unreal-gvas-dropzone{display:none!important}
+.homepage-inline-editor .save-editor-limitations,.homepage-inline-editor .unreal-gvas-limitations,.homepage-inline-editor .unreal-gvas-footnote{display:none!important}
+.homepage-inline-editor .save-editor-notice,.homepage-inline-editor .unreal-gvas-notice{margin:0 0 14px}
+.homepage-inline-editor .save-editor-summary,.homepage-inline-editor .unreal-gvas-summary{margin-top:0}
+.homepage-upload-compatibility-detail{margin:12px 2px 0;color:#bac9eb;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.homepage-upload-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:15px;padding-top:13px;border-top:1px solid rgba(105,137,255,.16)}
+.homepage-upload-footer span{color:#9fb0dc;font-size:11px}
+.homepage-upload-footer button{min-height:38px;padding:0 13px;border:1px solid rgba(147,197,253,.26);border-radius:9px;background:rgba(37,99,235,.18);color:#eaf2ff;font-size:12px;font-weight:750;cursor:pointer}
+.homepage-upload-footer button:hover{background:rgba(37,99,235,.3)}
+@media(max-width:640px){
+ .homepage-upload-workspace{width:calc(100% - 32px);padding-bottom:27px}
+ .homepage-upload-panel{padding:13px;border-radius:15px}
+ .homepage-upload-status{padding:12px}
+ .homepage-upload-file-summary{align-items:flex-start;flex-direction:column;gap:5px}
+ .homepage-upload-file-summary small{text-align:left}
+ .homepage-inline-editor{margin-top:11px;padding:10px}
+ .homepage-inline-editor .save-editor-summary,.homepage-inline-editor .unreal-gvas-summary{grid-template-columns:1fr 1fr}
+ .homepage-upload-footer{align-items:flex-start;flex-direction:column}
+ .homepage-upload-footer button{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.homepage-upload-inline-spinner{animation:none}}

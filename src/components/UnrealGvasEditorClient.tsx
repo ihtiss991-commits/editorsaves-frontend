@@ -58,16 +58,34 @@ function fieldDescription(property: UnrealGvasProperty): string {
   return "Typed numeric value. The editor retains the original scalar type.";
 }
 
+type EditorCompatibilityResult = {
+  status: "supported" | "unsupported" | "unknown" | "error";
+  reason?: string;
+};
+
 interface UnrealGvasEditorClientProps {
   profileOnly?: UnrealGvasGameProfileId;
+  initialFile?: File | null;
+  embedded?: boolean;
+  onCompatibilityResult?: (result: EditorCompatibilityResult) => void;
 }
 
-export default function UnrealGvasEditorClient({ profileOnly }: UnrealGvasEditorClientProps) {
+export default function UnrealGvasEditorClient({
+  profileOnly,
+  initialFile = null,
+  embedded = false,
+  onCompatibilityResult
+}: UnrealGvasEditorClientProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const requestIdRef = useRef(0);
   const activeRequestRef = useRef(0);
+  const activeActionRef = useRef<"inspect" | "serialize">("inspect");
   const filenameRef = useRef("edited-save.sav");
+  const compatibilityCallbackRef = useRef(onCompatibilityResult);
+  const lastInitialFileRef = useRef<File | null>(null);
+  const inspectFileRef = useRef<(file: File) => Promise<void>>(async () => {});
+  compatibilityCallbackRef.current = onCompatibilityResult;
 
   const [workerReady, setWorkerReady] = useState(false);
   const [workerFailed, setWorkerFailed] = useState(false);
@@ -139,6 +157,9 @@ export default function UnrealGvasEditorClient({ profileOnly }: UnrealGvasEditor
           setBusy(false);
           setNotice(reply.message);
           setNoticeKind("error");
+          if (activeActionRef.current === "inspect") {
+            compatibilityCallbackRef.current?.({ status: "error", reason: reply.message });
+          }
           return;
         }
 
@@ -155,11 +176,13 @@ export default function UnrealGvasEditorClient({ profileOnly }: UnrealGvasEditor
                 : "GVAS properties were parsed locally. Only supported primitive fields can be edited; complex and unknown payloads remain unchanged."
             );
             setNoticeKind("success");
+            compatibilityCallbackRef.current?.({ status: "supported" });
           } else {
             setInspection(null);
             setUnsupportedReason(reply.reason);
             setNotice(reply.reason);
             setNoticeKind(reply.status === "unknown" ? "error" : "info");
+            compatibilityCallbackRef.current?.({ status: reply.status, reason: reply.reason });
           }
           return;
         }
@@ -185,6 +208,7 @@ export default function UnrealGvasEditorClient({ profileOnly }: UnrealGvasEditor
         setBusy(false);
         setNotice("The isolated GVAS worker could not start. Reload the page or try an up-to-date browser.");
         setNoticeKind("error");
+        compatibilityCallbackRef.current?.({ status: "error", reason: "The isolated GVAS worker could not start." });
       };
 
       setWorkerReady(true);
@@ -251,13 +275,17 @@ export default function UnrealGvasEditorClient({ profileOnly }: UnrealGvasEditor
         filename: file.name,
         buffer
       };
+      activeActionRef.current = "inspect";
       workerRef.current.postMessage(request, [buffer]);
     } catch {
       setBusy(false);
       setNotice("The selected file could not be read by this browser.");
       setNoticeKind("error");
+      compatibilityCallbackRef.current?.({ status: "error", reason: "The selected file could not be read by this browser." });
     }
   };
+
+  inspectFileRef.current = inspectFile;
 
   const onInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -270,6 +298,16 @@ export default function UnrealGvasEditorClient({ profileOnly }: UnrealGvasEditor
     const file = event.dataTransfer.files?.[0];
     if (file) void inspectFile(file);
   };
+
+  useEffect(() => {
+    if (!embedded || !initialFile) {
+      if (!initialFile) lastInitialFileRef.current = null;
+      return;
+    }
+    if (!workerReady || lastInitialFileRef.current === initialFile) return;
+    lastInitialFileRef.current = initialFile;
+    void inspectFileRef.current(initialFile);
+  }, [embedded, initialFile, workerReady]);
 
   const setPropertyValue = (property: UnrealGvasProperty, value: EditValue) => {
     if (!canEditProperty(property)) return;
@@ -288,6 +326,7 @@ export default function UnrealGvasEditorClient({ profileOnly }: UnrealGvasEditor
     if (!inspection || !workerRef.current || busy || changedCount === 0 || profileMismatch) return;
     const id = ++requestIdRef.current;
     activeRequestRef.current = id;
+    activeActionRef.current = "serialize";
     setBusy(true);
     setNotice("Applying type-safe edits and verifying the rewritten GVAS property stream...");
     setNoticeKind("info");
@@ -304,9 +343,9 @@ export default function UnrealGvasEditorClient({ profileOnly }: UnrealGvasEditor
   };
 
   return (
-    <main className="unreal-gvas-page">
+    <div className={"unreal-gvas-page" + (embedded ? " is-embedded" : "")}>
       <div className="unreal-gvas-shell">
-        <header className="unreal-gvas-heading">
+        {!embedded && (<header className="unreal-gvas-heading">
           <div className="unreal-gvas-eyebrow"><span /> {profileOnly === "half-sword" ? "Half Sword game editor · Limited beta" : "Unreal Engine save tool · Experimental beta"}</div>
           <h1>{profileOnly === "half-sword" ? "Half Sword Save Editor" : "Unreal GVAS Save Editor"}</h1>
           <p>
@@ -319,9 +358,9 @@ export default function UnrealGvasEditorClient({ profileOnly }: UnrealGvasEditor
             <span><strong>25 MB</strong> file limit</span>
             <span><strong>Local</strong> processing</span>
           </div>
-        </header>
+        </header>)}
 
-        <section
+        {!embedded && (<section
           className={"unreal-gvas-dropzone" + (dragging ? " is-dragging" : "")}
           onDragOver={(event) => {
             event.preventDefault();
@@ -359,7 +398,7 @@ export default function UnrealGvasEditorClient({ profileOnly }: UnrealGvasEditor
             )}
           </div>
           <small>File extensions are not trusted. The raw GVAS signature and serialized header are checked.</small>
-        </section>
+        </section>)}
 
         {notice && (
           <div className={"unreal-gvas-notice is-" + noticeKind} role="status" aria-live="polite">
@@ -561,6 +600,6 @@ export default function UnrealGvasEditorClient({ profileOnly }: UnrealGvasEditor
           relying on it.
         </p>
       </div>
-    </main>
+    </div>
   );
 }

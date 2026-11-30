@@ -216,6 +216,7 @@ export default function UnrealGvasEditorClient({
       setWorkerFailed(true);
       setNotice("This browser could not start the isolated GVAS worker. Try an up-to-date browser.");
       setNoticeKind("error");
+      compatibilityCallbackRef.current?.({ status: "error", reason: "This browser could not start the isolated GVAS worker." });
     }
 
     return () => {

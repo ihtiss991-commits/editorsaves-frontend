@@ -10,7 +10,8 @@ export const maxDuration = 30;
 export async function POST(request: Request) {
   try {
     const formData = await request.formData();
-    const file = formData.get('file') as File | null;
+    const fileEntry = formData.get('file');
+    const file = fileEntry && typeof fileEntry !== 'string' ? fileEntry : null;
     const turnstileToken = formData.get('turnstileToken') as string | null;
     const gameTitleRaw = (formData.get('gameTitle') as string | null) || '';
     const gameTitle = gameTitleRaw.trim().slice(0, 200);
@@ -24,6 +25,13 @@ export async function POST(request: Request) {
     }
 
     // 2. Validate file size
+    if (file.size === 0) {
+      return NextResponse.json(
+        { success: false, error: 'The selected file is empty.' },
+        { status: 400 }
+      );
+    }
+
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
         { success: false, error: 'File exceeds the 25MB size limit.' },

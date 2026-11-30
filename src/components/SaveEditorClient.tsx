@@ -207,6 +207,7 @@ export default function SaveEditorClient({
       setWorkerFailed(true);
       setNotice("This browser could not start the isolated editor worker. Please try a current browser.");
       setNoticeKind("error");
+      compatibilityCallbackRef.current?.({ status: "error", reason: "This browser could not start the isolated editor worker." });
     }
 
     return () => {

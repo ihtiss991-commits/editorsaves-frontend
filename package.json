@@ -4,12 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run test:save-engine && next build",
+    "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit",
-    "test:save-engine": "node --experimental-strip-types --test tests/save-engine/*.test.mjs",
-    "validate:real-samples": "node --experimental-strip-types scripts/validate-rpg-maker-corpus.mjs",
-    "validate:unreal-gvas": "node --experimental-strip-types scripts/validate-unreal-gvas-corpus.mjs"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
@@ -18,8 +15,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-turnstile": "^1.1.3",
-    "server-only": "^0.0.1",
-    "lz-string": "1.5.0"
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@types/node": "^20.17.16",

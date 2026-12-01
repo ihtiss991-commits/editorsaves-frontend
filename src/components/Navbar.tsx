@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import BrandMark from '@/components/BrandMark';
 
 const LINKS = [
-  { href: '/#homepage-upload-button', label: 'Save Editor' },
+  { href: '/#upload-box', label: 'Save Editor' },
   { href: '/blog', label: 'Blog' },
   { href: '/about', label: 'About' },
 ];

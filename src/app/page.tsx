@@ -2,8 +2,6 @@ import type { Metadata } from 'next';
 import HomePageClient from '@/components/HomePageClient';
 import { SITE_URL } from '@/lib/constants';
 import './homepage.css';
-import './editor/editor.css';
-import './editor/unreal/editor.css';
 
 const title = 'Professional Online Save Editor – Edit Game Save Files Online for Free';
 const description =
